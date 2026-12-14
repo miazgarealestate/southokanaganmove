@@ -142,6 +142,7 @@ def footer():
     return f'''<footer class="site-footer"><div class="wrap">
 <div class="grid">
 <div><p class="brand" style="margin-bottom:.5em">South Okanagan Move</p>
+<p><strong>Your Move. Made Smarter.</strong></p>
 <p>Practical guidance for buying property, relocating, and building a life in the South Okanagan.</p></div>
 <div><h2>Explore</h2><ul>{links}</ul></div>
 <div><h2>Contact</h2><p>Pat Miazga, REALTOR®<br/>Phone: <a href="tel:+16045625982">604-562-5982</a></p>
