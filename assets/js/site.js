@@ -47,3 +47,39 @@
     });
   });
 })();
+
+(function(){
+  // GA4 (dev). Inactive until GA4_ID is set (Pat creates the property; see setup session). No personal data is ever sent:
+  // events carry only funnel, lead_source, source_page and guide slug. Honours Global Privacy Control / Do Not Track.
+  var GA4_ID='';
+  var gpc=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1';
+  var send=function(){};
+  if(/^G-[A-Z0-9]{6,12}$/.test(GA4_ID)&&!gpc){
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=function(){window.dataLayer.push(arguments);};
+    var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA4_ID;document.head.appendChild(s);
+    gtag('js',new Date());
+    gtag('config',GA4_ID,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:true});
+    send=function(n,p){gtag('event',n,p);};
+  }
+  var attr={};try{attr=JSON.parse(sessionStorage.getItem('pm_attr')||'{}')||{};}catch(e){}
+  var base=function(){return {funnel:'relocation',lead_source:String(attr.lead_source||'direct').slice(0,80),landing_page:String(attr.landing_page||'').slice(0,120),source_page:(location.pathname.replace(/^\/|\/$/g,'')||'home').slice(0,120)};};
+  var guide=(new URLSearchParams(location.search).get('guide')||'').toLowerCase();
+  // Form submitted: remember it for this tab only (no field values), so the thank-you page can confirm.
+  Array.prototype.forEach.call(document.querySelectorAll('form[action*="formspree.io"]'),function(f){
+    f.addEventListener('submit',function(){
+      var p=base();if(/^[a-z0-9-]{1,60}$/.test(guide))p.guide=guide;
+      try{sessionStorage.setItem('pm_submitted',JSON.stringify(p));}catch(e){}
+      send('generate_lead',p);
+    });
+  });
+  // Formspree redirects to /contact/thank-you/ only after it accepted the submission: that is the confirmed lead.
+  if(/^\/contact\/thank-you\/?$/.test(location.pathname)){
+    var m=null;try{m=JSON.parse(sessionStorage.getItem('pm_submitted')||'null');sessionStorage.removeItem('pm_submitted');}catch(e){}
+    if(m)send('lead_confirmed',m);
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href^="/contact"]');
+    if(a)send('contact_click',{source_page:base().source_page,funnel:'relocation'});
+  });
+})();
